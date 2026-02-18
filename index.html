@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Sound Crate Stage Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0f0f0f; --surface:#181818; --border:#2a2a2a;
+  --accent:#f5c518; --accent2:#e07b39; --blue:#5b9cf6;
+  --green:#4caf82; --tube:#c084fc; --muted:#666; --text:#efefef;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{font-size:16px;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;padding-bottom:32px;}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px 12px;border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:var(--bg);z-index:100;
+}
+.header-left{display:flex;align-items:baseline;gap:10px;}
+header h1{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:3px;color:var(--accent);line-height:1;}
+header .beta{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted);letter-spacing:1px;line-height:1;}
+.btn-share{
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  padding:8px 14px;font-family:'DM Mono',monospace;font-size:0.78rem;
+  border-radius:20px;cursor:pointer;display:flex;align-items:center;gap:6px;
+  transition:all 0.15s;white-space:nowrap;
+}
+.btn-share:hover,.btn-share:active{background:var(--accent);color:#000;border-color:var(--accent);}
+.btn-share svg{width:14px;height:14px;flex-shrink:0;}
+
+/* ── MAIN CONTENT ── */
+.content{padding:14px 16px;max-width:900px;margin:0 auto;}
+
+/* ── JOB BAR ── */
+.job-bar{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:14px;margin-bottom:14px;
+}
+.job-bar .cg:first-child{grid-column:1/-1;}
+@media(min-width:600px){.job-bar{grid-template-columns:2fr 1fr 1fr;}.job-bar .cg:first-child{grid-column:auto;}}
+
+/* ── CONTROLS ── */
+.controls{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:16px;margin-bottom:12px;
+}
+.controls-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;
+}
+@media(min-width:600px){.controls-grid{grid-template-columns:1fr 1fr 1fr 1fr;}}
+
+.cg{display:flex;flex-direction:column;gap:5px;}
+.cg label{font-size:0.65rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;}
+.cg input{
+  background:var(--bg);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;font-family:'DM Mono',monospace;font-size:1rem;
+  border-radius:8px;width:100%;
+  /* Bigger on mobile */
+  min-height:44px;
+}
+.cg input.guide{color:#888;border-style:dashed;}
+.cg input:focus{outline:none;border-color:var(--accent);}
+.cg .sublabel{font-size:0.6rem;color:var(--muted);font-family:'DM Mono',monospace;}
+
+/* ── HEIGHT BUTTONS ── */
+.height-section label{font-size:0.65rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;display:block;margin-bottom:8px;}
+.hbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.hbtn{
+  background:var(--bg);border:1px solid var(--border);color:var(--muted);
+  padding:10px 6px;font-family:'DM Mono',monospace;font-size:0.82rem;
+  border-radius:8px;cursor:pointer;transition:all 0.15s;line-height:1.5;
+  text-align:center;min-height:52px;
+}
+.hbtn.active{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700;}
+.hbtn small{font-size:0.56rem;opacity:0.7;display:block;}
+
+/* ── SNAP NOTE ── */
+.snap-note{
+  background:#1a1a0a;border:1px solid #3a3a00;border-left:3px solid var(--accent);
+  border-radius:8px;padding:10px 14px;font-family:'DM Mono',monospace;font-size:0.74rem;
+  color:#aaa;margin-bottom:12px;line-height:1.6;
+}
+.snap-note strong{color:var(--accent);}
+
+.hnote{
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent2);
+  border-radius:8px;padding:10px 14px;font-family:'DM Mono',monospace;font-size:0.74rem;
+  color:var(--muted);margin-bottom:14px;line-height:1.7;
+}
+.hnote strong{color:var(--text);}
+
+/* ── DIAGRAMS ── */
+.diagrams{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px;}
+@media(min-width:700px){.diagrams{grid-template-columns:1fr 1fr;}}
+
+.dbox{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.dbox h2{font-family:'Bebas Neue',sans-serif;font-size:0.9rem;letter-spacing:2px;color:var(--accent);margin-bottom:10px;}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.li{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--muted);}
+.ls{width:12px;height:12px;border-radius:2px;flex-shrink:0;}
+.lc{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.ll{width:16px;height:3px;flex-shrink:0;border-radius:2px;}
+
+/* ── PARTS ── */
+.parts{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.parts h2{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:2px;color:var(--accent);margin-bottom:4px;}
+.pmeta{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);margin-bottom:14px;line-height:1.7;}
+.pmeta strong{color:#ddd;}
+
+/* Mobile table — hide description and notes cols on small screens */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:0.76rem;min-width:340px;}
+thead th{text-align:left;padding:7px 10px;border-bottom:1px solid var(--accent);color:var(--accent);font-size:0.62rem;letter-spacing:1.5px;text-transform:uppercase;}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.4;}
+tbody tr:last-child td{border-bottom:none;}
+.tL{color:var(--blue);} .tE{color:var(--accent2);} .tG{color:#999;}
+.tQ{color:var(--accent);font-weight:700;text-align:center;font-size:0.95rem;}
+.tN{color:var(--muted);font-size:0.67rem;}
+@media(max-width:500px){
+  .col-desc,.col-notes{display:none;}
+}
+
+/* ── ACTION BUTTONS ── */
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+.btn-pdf{
+  flex:1;min-width:140px;background:var(--accent);color:#000;border:none;
+  padding:13px 20px;font-family:'Bebas Neue',sans-serif;font-size:1.05rem;
+  letter-spacing:2px;border-radius:8px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;
+}
+.btn-pdf:hover{opacity:0.88;}
+.btn-pdf:disabled{opacity:0.5;cursor:wait;}
+.btn-pdf .spinner{width:15px;height:15px;border:2px solid #0006;border-top-color:#000;border-radius:50%;animation:spin 0.6s linear infinite;display:none;}
+.btn-pdf.loading .spinner{display:inline-block;}
+.btn-pdf.loading .lbl{opacity:0.6;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── FOOTER ── */
+footer{text-align:center;padding:20px 16px 10px;font-family:'DM Mono',monospace;font-size:0.65rem;color:#2a2a2a;}
+
+#jobPrint{display:none;font-family:'DM Mono',monospace;font-size:0.78rem;color:#aaa;margin-bottom:10px;padding:8px 0;}
+
+/* ── SHARE TOAST ── */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--accent);color:#000;font-family:'DM Mono',monospace;font-size:0.82rem;
+  padding:10px 20px;border-radius:20px;font-weight:600;
+  transition:transform 0.3s ease;z-index:999;pointer-events:none;white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Sound Crate</h1>
+    <span class="beta">Stage Calculator β</span>
+  </div>
+  <button class="btn-share" onclick="shareApp()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+    </svg>
+    Share Tool
+  </button>
+</header>
+
+<div class="toast" id="toast"></div>
+<div id="jobPrint"></div>
+
+<div class="content">
+
+  <!-- Job details -->
+  <div class="job-bar">
+    <div class="cg"><label>Job / Event</label><input type="text" id="jobName" placeholder="e.g. Smith Wedding" autocomplete="off"></div>
+    <div class="cg"><label>Date</label><input type="date" id="jobDate"></div>
+    <div class="cg"><label>Prepared by</label><input type="text" id="prepBy" placeholder="Your name" autocomplete="off"></div>
+  </div>
+
+  <!-- Dimensions + height -->
+  <div class="controls">
+    <div class="controls-grid">
+      <div class="cg">
+        <label>Width (ft) — guide</label>
+        <input type="number" id="wFt" value="12" min="1" max="300" step="1" class="guide" inputmode="numeric">
+        <div class="sublabel">→ snaps to nearest metre</div>
+      </div>
+      <div class="cg">
+        <label>Width — actual (m)</label>
+        <input type="number" id="wM" value="4" min="1" max="50" step="1" inputmode="numeric">
+        <div class="sublabel" id="wSnap"></div>
+      </div>
+      <div class="cg">
+        <label>Depth (ft) — guide</label>
+        <input type="number" id="dFt" value="16" min="1" max="300" step="1" class="guide" inputmode="numeric">
+        <div class="sublabel">→ snaps to nearest metre</div>
+      </div>
+      <div class="cg">
+        <label>Depth — actual (m)</label>
+        <input type="number" id="dM" value="6" min="1" max="50" step="1" inputmode="numeric">
+        <div class="sublabel" id="dSnap"></div>
+      </div>
+    </div>
+    <div class="height-section">
+      <label>Stage Height</label>
+      <div class="hbtns">
+        <button class="hbtn active" data-h="1ft">1 ft<small>collar on ground</small></button>
+        <button class="hbtn" data-h="2ft">~2 ft<small>screwjack + collar</small></button>
+        <button class="hbtn" data-h="3ft">3 ft<small>screwjack + stand + tubes</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="snap-note" id="snapNote"></div>
+  <div class="hnote" id="hnote"></div>
+
+  <!-- Diagrams -->
+  <div class="diagrams">
+    <div class="dbox">
+      <h2>Top-Down View</h2>
+      <svg id="topSvg" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block"></svg>
+      <div class="legend" id="topLeg"></div>
+    </div>
+    <div class="dbox">
+      <h2>Front Elevation</h2>
+      <svg id="frontSvg" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block"></svg>
+      <div class="legend" id="frontLeg"></div>
+    </div>
+  </div>
+
+  <!-- Parts list -->
+  <div class="parts">
+    <h2>Parts List</h2>
+    <div class="pmeta" id="pmeta"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Brand</th>
+            <th>Item</th>
+            <th class="col-desc">Description</th>
+            <th style="text-align:center">Qty</th>
+            <th class="col-notes">Notes</th>
+          </tr>
+        </thead>
+        <tbody id="partsBody"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="btn-pdf" id="pdfBtn" onclick="exportPDF()">
+        <div class="spinner"></div>
+        <span class="lbl">⬇ Save PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <footer>Sound Crate Stage Calculator β &nbsp;·&nbsp; All dimensions approximate &nbsp;·&nbsp; Always verify on site</footer>
+
+</div><!-- /content -->
+
+<script>
+const FT2M = 0.3048;
+const S = { wFt:12, dFt:16, wM:4, dM:6, h:'1ft' };
+
+const HNOTES = {
+  '1ft':'<strong>1 ft:</strong> Woodshim on ground → Collar sits on woodshim (no screwjack). Beams clip into top of collar forming full grid. 2 decks per 2×2m box rest on beams.',
+  '2ft':'<strong>~2 ft:</strong> Woodshim → Screwjack → Collar fits over top of screwjack. Beams clip into collar. Fine-tune height by screwing jack up/down.',
+  '3ft':'<strong>3 ft:</strong> Woodshim → Screwjack → Stand fits over screwjack. Beam clips into TOP of stand. Horizontal tube slots through MIDDLE of stand connecting adjacent stands for rigidity.'
+};
+
+// ── Share button ──────────────────────────────────────
+function shareApp() {
+  const url  = window.location.href;
+  const text = 'Sound Crate Stage Calculator — plan your stage layout and get an instant parts list 🎪';
+  if (navigator.share) {
+    navigator.share({ title:'Sound Crate Stage Calculator', text, url })
+      .catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(url).then(()=>{
+      showToast('Link copied to clipboard!');
+    }).catch(()=>{
+      // Fallback: prompt
+      window.prompt('Copy this link:', url);
+    });
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2800);
+}
+
+// ── Grid ─────────────────────────────────────────────
+function snapToGrid(m){ return Math.max(1, Math.round(m)); }
+function ftToSnappedM(ft){ return snapToGrid(ft * FT2M); }
+
+function getGrid(wM, dM) {
+  const nCols2=Math.floor(wM/2), remW=wM%2;
+  const colW=[...Array(nCols2).fill(2),...(remW>0?[1]:[])];
+  const nRows2=Math.floor(dM/2), remD=dM%2;
+  const rowH=[...Array(nRows2).fill(2),...(remD>0?[1]:[])];
+  const colXs=cumul(colW), rowYs=cumul(rowH);
+  return { colW, rowH, nCols:colW.length, nRows:rowH.length, colXs, rowYs, sjXs:colXs, sjYs:rowYs };
+}
+function cumul(arr){ const r=[0]; arr.forEach(v=>r.push(r[r.length-1]+v)); return r; }
+
+// ── Parts ─────────────────────────────────────────────
+function calcParts(wM,dM,h){
+  const g=getGrid(wM,dM);
+  const {colW,rowH,nCols,nRows,sjXs,sjYs}=g;
+  const nRL=nRows+1, nCL=nCols+1, nJ=sjXs.length*sjYs.length;
+  let d2=0,d1=0;
+  rowH.forEach(rh=>colW.forEach(cw=>{
+    if(rh===2&&cw===2) d2+=2;
+    else if(rh===2||cw===2) d2+=1;
+    else d1+=1;
+  }));
+  let hb2=0,hb1=0; colW.forEach(cw=>cw===2?hb2+=nRL:hb1+=nRL);
+  let vb2=0,vb1=0; rowH.forEach(rh=>rh===2?vb2+=nCL:vb1+=nCL);
+  const b2=hb2+vb2,b1=hb1+vb1;
+  return {
+    d2,d1,beams2m:b2,beams1m:b1,
+    tubes2m:h==='3ft'?b2:0, tubes1m:h==='3ft'?b1:0,
+    screwjacks:h==='1ft'?0:nJ,
+    collars:h==='3ft'?0:nJ,
+    stands:h==='3ft'?nJ:0,
+    woodshims:nJ, nJoints:nJ, g
+  };
+}
+
+// ── Top-Down SVG ──────────────────────────────────────
+function drawTop(wM,dM,h){
+  const svg=document.getElementById('topSvg');
+  const PAD=62,VW=500;
+  const g=getGrid(wM,dM);
+  const {colW,rowH,nCols,nRows,colXs,rowYs,sjXs,sjYs}=g;
+  const tW=colXs[colXs.length-1],tH=rowYs[rowYs.length-1];
+  const sc=(VW-PAD*2)/Math.max(tW,tH);
+  const VH=tH*sc+PAD*2+34;
+  svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  const ox=(VW-tW*sc)/2,oy=PAD;
+  const sx=v=>ox+v*sc, sy=v=>oy+v*sc;
+  let s=`<rect width="${VW}" height="${VH}" fill="#0f0f0f"/>`;
+
+  // Decks
+  for(let c=0;c<nCols;c++) for(let r=0;r<nRows;r++){
+    const x0=sx(colXs[c]),y0=sy(rowYs[r]),bw=colW[c]*sc,bh=rowH[r]*sc;
+    if(colW[c]===2&&rowH[r]===2){
+      const mid=x0+bw/2;
+      s+=`<rect x="${x0+1}" y="${y0+1}" width="${bw/2-1.5}" height="${bh-2}" fill="#182818" stroke="#4caf82" stroke-width="1.5"/>`;
+      s+=`<rect x="${mid+0.5}" y="${y0+1}" width="${bw/2-1.5}" height="${bh-2}" fill="#182818" stroke="#4caf82" stroke-width="1.5"/>`;
+      s+=`<line x1="${mid}" y1="${y0+5}" x2="${mid}" y2="${y0+bh-5}" stroke="#4caf82" stroke-width="1" stroke-dasharray="4,3"/>`;
+      if(bh>26){
+        s+=`<text x="${x0+bw/4}" y="${y0+bh/2+4}" text-anchor="middle" fill="#2a4a2a" font-size="8" font-family="DM Mono,monospace">1×2m</text>`;
+        s+=`<text x="${mid+bw/4}" y="${y0+bh/2+4}" text-anchor="middle" fill="#2a4a2a" font-size="8" font-family="DM Mono,monospace">1×2m</text>`;
+      }
+    } else {
+      s+=`<rect x="${x0+1}" y="${y0+1}" width="${bw-2}" height="${bh-2}" fill="#182818" stroke="#4caf82" stroke-width="1.5"/>`;
+      const lbl=(colW[c]===1&&rowH[r]===1)?'1×1m':'1×2m';
+      if(bh>18&&bw>18) s+=`<text x="${x0+bw/2}" y="${y0+bh/2+4}" text-anchor="middle" fill="#2a4a2a" font-size="8" font-family="DM Mono,monospace">${lbl}</text>`;
+    }
+  }
+
+  // H beams
+  for(let r=0;r<=nRows;r++){
+    const y=sy(rowYs[r]);
+    for(let c=0;c<nCols;c++) s+=`<line x1="${sx(colXs[c])}" y1="${y}" x2="${sx(colXs[c+1])}" y2="${y}" stroke="${colW[c]===2?'#5b9cf6':'#f5c518'}" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+  // V beams
+  for(let c=0;c<=nCols;c++){
+    const x=sx(colXs[c]);
+    for(let r=0;r<nRows;r++) s+=`<line x1="${x}" y1="${sy(rowYs[r])}" x2="${x}" y2="${sy(rowYs[r+1])}" stroke="${rowH[r]===2?'#5b9cf6':'#f5c518'}" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+
+  // Tubes (3ft)
+  if(h==='3ft'){
+    const off=5;
+    for(let r=0;r<=nRows;r++){
+      const y=sy(rowYs[r])+off;
+      for(let c=0;c<nCols;c++) s+=`<line x1="${sx(colXs[c])+off}" y1="${y}" x2="${sx(colXs[c+1])-off}" y2="${y}" stroke="#c084fc" stroke-width="2" stroke-dasharray="5,3" opacity="0.8"/>`;
+    }
+    for(let c=0;c<=nCols;c++){
+      const x=sx(colXs[c])+off;
+      for(let r=0;r<nRows;r++) s+=`<line x1="${x}" y1="${sy(rowYs[r])+off}" x2="${x}" y2="${sy(rowYs[r+1])-off}" stroke="#c084fc" stroke-width="2" stroke-dasharray="5,3" opacity="0.8"/>`;
+    }
+  }
+
+  // Screwjack dots
+  sjXs.forEach(bx=>sjYs.forEach(by=>{
+    const x=sx(bx),y=sy(by);
+    s+=`<circle cx="${x}" cy="${y}" r="7" fill="#cc2222" stroke="#0f0f0f" stroke-width="2"/>`;
+    s+=`<circle cx="${x}" cy="${y}" r="3" fill="#ff6666"/>`;
+  }));
+
+  // Dims
+  s+=dA(sx(0),PAD-30,sx(tW),PAD-30,`${tW}m  (≈${(tW/FT2M).toFixed(1)}ft)`,'h','T');
+  s+=dA(sx(tW)+30,sy(0),sx(tW)+30,sy(tH),`${tH}m  (≈${(tH/FT2M).toFixed(1)}ft)`,'v','T');
+  for(let r=0;r<nRows;r++){
+    const y0=sy(rowYs[r]),y1=sy(rowYs[r+1]),x=sx(0)-22;
+    s+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="#2a2a2a" stroke-width="1" marker-start="url(#aTs)" marker-end="url(#aT)"/>`;
+    s+=`<text x="${x-3}" y="${(y0+y1)/2+4}" text-anchor="end" fill="#444" font-size="7" font-family="DM Mono,monospace">${rowH[r]}m</text>`;
+  }
+  for(let c=0;c<nCols;c++) s+=`<text x="${(sx(colXs[c])+sx(colXs[c+1]))/2}" y="${PAD-14}" text-anchor="middle" fill="#444" font-size="7" font-family="DM Mono,monospace">${colW[c]}m</text>`;
+  s+=`<text x="${sx(tW/2)}" y="${sy(tH)+18}" text-anchor="middle" fill="#3a3a3a" font-size="8" font-family="DM Mono,monospace" letter-spacing="2">▲ FRONT / AUDIENCE SIDE</text>`;
+
+  svg.innerHTML=sDefs('T')+s;
+
+  const leg=[
+    `<div class="li"><div class="ls" style="background:#182818;border:1.5px solid #4caf82"></div>Eurotruss deck 1×2m</div>`,
+    `<div class="li"><span style="color:#4caf82;font-size:0.8rem">╌╌</span>&nbsp;Deck divider</div>`,
+    `<div class="li"><div class="ll" style="background:#5b9cf6;height:3px"></div>Beam 2m</div>`,
+    `<div class="li"><div class="ll" style="background:#f5c518;height:3px"></div>Beam 1m</div>`,
+    `<div class="li"><div class="lc" style="background:#cc2222;border:2px solid #ff6666"></div>Support point</div>`,
+  ];
+  if(h==='3ft') leg.push(`<div class="li"><div class="ll" style="background:#c084fc"></div>Tube</div>`);
+  document.getElementById('topLeg').innerHTML=leg.join('');
+}
+
+// ── Front Elevation SVG ───────────────────────────────
+function drawFront(wM,dM,h){
+  const svg=document.getElementById('frontSvg');
+  const PAD=58,VW=520,VH=340;
+  svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  const g=getGrid(wM,dM);
+  const {colW,sjXs}=g;
+  const colXs=cumul(colW),tW=colXs[colXs.length-1];
+  const scl=(VW-PAD*2)/tW, sx=v=>PAD+v*scl;
+  const gY=VH-42,shH=6,shY=gY-shH;
+  const SJ=52,COL=24,ST=52,BH=8,DH=13;
+  const legH=h==='1ft'?COL:h==='2ft'?SJ+COL:SJ+ST;
+  const bBotY=shY-legH,bTopY=bBotY-BH,dTopY=bTopY-DH;
+  const stTopY=shY-SJ-ST,tubY=stTopY+ST*0.45;
+
+  let s=`<rect width="${VW}" height="${VH}" fill="#0f0f0f"/>`;
+  s+=`<line x1="${PAD-14}" y1="${gY}" x2="${sx(tW)+14}" y2="${gY}" stroke="#2a2a2a" stroke-width="1.5" stroke-dasharray="8,5"/>`;
+  s+=`<text x="${sx(tW/2)}" y="${gY+14}" text-anchor="middle" fill="#333" font-size="8" font-family="DM Mono,monospace" letter-spacing="1">GROUND</text>`;
+
+  sjXs.forEach(bx=>{
+    const x=sx(bx);
+    s+=`<rect x="${x-9}" y="${shY}" width="18" height="${shH}" fill="#8B6914" rx="1"/>`;
+    if(h==='1ft') s+=dCollar(x,shY-COL,COL);
+    else if(h==='2ft'){ s+=dSJ(x,shY-SJ,SJ); s+=dCollar(x,shY-SJ-COL,COL); }
+    else { s+=dSJ(x,shY-SJ,SJ); s+=dStand(x,stTopY,ST,tubY); }
+  });
+
+  if(h==='3ft'){
+    for(let i=0;i<sjXs.length-1;i++){
+      const x0=sx(sjXs[i]),x1=sx(sjXs[i+1]);
+      s+=`<line x1="${x0+10}" y1="${tubY}" x2="${x1-10}" y2="${tubY}" stroke="#c084fc" stroke-width="5" stroke-linecap="butt"/>`;
+    }
+    if(sjXs.length>1){
+      const mx=(sx(sjXs[0])+sx(sjXs[1]))/2;
+      s+=`<text x="${mx}" y="${tubY-8}" text-anchor="middle" fill="#c084fc" font-size="7" font-family="DM Mono,monospace">tube (through stand)</text>`;
+    }
+  }
+
+  for(let c=0;c<colW.length;c++){
+    const x0=sx(colXs[c]),x1=sx(colXs[c+1]),is2=colW[c]===2;
+    s+=`<rect x="${x0}" y="${bTopY}" width="${x1-x0}" height="${BH}" fill="${is2?'#2e4a72':'#5a4000'}" stroke="${is2?'#5b9cf6':'#f5c518'}" stroke-width="1.5"/>`;
+  }
+  for(let c=0;c<tW;c++) s+=`<rect x="${sx(c)}" y="${dTopY}" width="${scl}" height="${DH}" fill="#182818" stroke="#4caf82" stroke-width="1.5"/>`;
+
+  s+=dA(sx(0),dTopY-26,sx(tW),dTopY-26,`${tW}m  (≈${(tW/FT2M).toFixed(1)}ft)`,'h','F');
+  const hL=h==='1ft'?'~1ft / ~0.30m':h==='2ft'?'~2ft / ~0.61m':'~3ft / ~0.91m';
+  s+=dA(PAD-32,dTopY,PAD-32,gY,hL,'v','F');
+
+  const rx=sx(tW)+10;
+  [{y:dTopY+DH/2,l:'deck',c:'#4caf82'},{y:bTopY+BH/2,l:'beam',c:'#5b9cf6'}].forEach(({y,l,c})=>{
+    s+=`<line x1="${rx}" y1="${y}" x2="${rx+24}" y2="${y}" stroke="#2a2a2a" stroke-width="1"/>`;
+    s+=`<text x="${rx+5}" y="${y-3}" fill="${c}" font-size="7" font-family="DM Mono,monospace">${l}</text>`;
+  });
+  if(h==='3ft'){
+    s+=`<line x1="${rx}" y1="${tubY}" x2="${rx+24}" y2="${tubY}" stroke="#c084fc" stroke-width="1"/>`;
+    s+=`<text x="${rx+5}" y="${tubY-3}" fill="#c084fc" font-size="7" font-family="DM Mono,monospace">tube</text>`;
+    const slY=stTopY+ST*0.5;
+    s+=`<line x1="${rx}" y1="${slY}" x2="${rx+24}" y2="${slY}" stroke="#2a2a2a" stroke-width="1"/>`;
+    s+=`<text x="${rx+5}" y="${slY-3}" fill="#5b9cf6" font-size="7" font-family="DM Mono,monospace">stand</text>`;
+  } else if(h!=='1ft'){
+    const sm=shY-SJ/2;
+    s+=`<line x1="${rx}" y1="${sm}" x2="${rx+24}" y2="${sm}" stroke="#2a2a2a" stroke-width="1"/>`;
+    s+=`<text x="${rx+5}" y="${sm-3}" fill="#888" font-size="7" font-family="DM Mono,monospace">screwjack</text>`;
+  }
+
+  svg.innerHTML=sDefs('F')+s;
+
+  const li=[`<div class="li"><div class="ls" style="background:#8B6914;border-radius:1px"></div>Woodshim</div>`];
+  if(h!=='1ft') li.push(`<div class="li"><div class="ls" style="background:#383838;border:1px solid #666"></div>Screwjack</div>`);
+  if(h==='3ft'){li.push(`<div class="li"><div class="ls" style="background:#1a3a54;border:1.5px solid #5b9cf6"></div>Stand</div>`);li.push(`<div class="li"><div class="ll" style="background:#c084fc;height:5px"></div>Tube</div>`);}
+  else li.push(`<div class="li"><div class="ls" style="background:#5a5a5a;border:1px solid #888"></div>Collar</div>`);
+  li.push(`<div class="li"><div class="ls" style="background:#2e4a72;border:1px solid #5b9cf6"></div>Beam 2m</div>`);
+  li.push(`<div class="li"><div class="ls" style="background:#5a4000;border:1px solid #f5c518"></div>Beam 1m</div>`);
+  li.push(`<div class="li"><div class="ls" style="background:#182818;border:1.5px solid #4caf82"></div>Deck</div>`);
+  document.getElementById('frontLeg').innerHTML=li.join('');
+}
+
+// ── Component drawing ─────────────────────────────────
+function dSJ(x,tY,h){
+  let s=`<rect x="${x-4}" y="${tY}" width="8" height="${h}" fill="#383838" stroke="#666" stroke-width="1" rx="1"/>`;
+  for(let i=1;i<=5;i++) s+=`<line x1="${x-4}" y1="${tY+h*i/6}" x2="${x+4}" y2="${tY+h*i/6}" stroke="#555" stroke-width="0.8"/>`;
+  s+=`<rect x="${x-9}" y="${tY+h-4}" width="18" height="5" fill="#4a4a4a" stroke="#777" stroke-width="1" rx="1"/>`;
+  return s;
+}
+function dCollar(x,tY,h){
+  let s=`<rect x="${x-7}" y="${tY}" width="14" height="${h}" fill="#585858" stroke="#aaa" stroke-width="1" rx="1"/>`;
+  s+=`<rect x="${x-10}" y="${tY}" width="20" height="6" fill="#484848" stroke="#999" stroke-width="1" rx="1"/>`;
+  s+=`<rect x="${x-10}" y="${tY+h-6}" width="20" height="6" fill="#484848" stroke="#999" stroke-width="1" rx="1"/>`;
+  return s;
+}
+function dStand(x,tY,h,tubY){
+  let s=`<rect x="${x-8}" y="${tY}" width="16" height="${h}" fill="#1a3a54" stroke="#5b9cf6" stroke-width="1.5" rx="2"/>`;
+  s+=`<rect x="${x-10}" y="${tY}" width="20" height="8" fill="#1e5080" stroke="#5b9cf6" stroke-width="1.5" rx="2"/>`;
+  s+=`<rect x="${x-10}" y="${tY+h-8}" width="20" height="8" fill="#163248" stroke="#5b9cf6" stroke-width="1.2" rx="1"/>`;
+  const slH=7,slY=tubY-slH/2;
+  s+=`<rect x="${x-8}" y="${slY}" width="16" height="${slH}" fill="#c084fc" opacity="0.55" rx="1"/>`;
+  return s;
+}
+function dA(x1,y1,x2,y2,lbl,dir,id){
+  const mid=dir==='h'?`x="${(x1+x2)/2}" y="${y1-6}" text-anchor="middle"`:`x="${x2+6}" y="${(y1+y2)/2+4}"`;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f5c518" stroke-width="1.5" marker-start="url(#a${id}s)" marker-end="url(#a${id})"/>
+  <text ${mid} fill="#f5c518" font-size="9" font-family="DM Mono,monospace">${lbl}</text>`;
+}
+function sDefs(id){
+  return `<defs>
+    <marker id="a${id}" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5c518"/></marker>
+    <marker id="a${id}s" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 Z" fill="#f5c518"/></marker>
+  </defs>`;
+}
+
+// ── Parts list ────────────────────────────────────────
+function renderParts(wM,dM,h){
+  const p=calcParts(wM,dM,h);
+  const g=p.g,tw=g.colXs[g.colXs.length-1],th=g.rowYs[g.rowYs.length-1];
+  document.getElementById('pmeta').innerHTML=
+    `Built: <strong>${tw}m × ${th}m</strong> (≈${(tw/FT2M).toFixed(1)}ft × ${(th/FT2M).toFixed(1)}ft) &nbsp;|&nbsp; `+
+    `${g.nCols} col${g.nCols>1?'s':''} × ${g.nRows} row${g.nRows>1?'s':''} &nbsp;|&nbsp; `+
+    `${p.nJoints} support points &nbsp;|&nbsp; Height: ${h}`;
+
+  const rows=[];
+  if(p.d2>0)         rows.push({br:'Eurotruss',cl:'tE',it:'Deck Panel 1×2m',    dc:'1 × 2m',  q:p.d2,       nt:'2 per full 2×2m box.'});
+  if(p.d1>0)         rows.push({br:'Eurotruss',cl:'tE',it:'Deck Panel 1×1m',    dc:'1 × 1m',  q:p.d1,       nt:'Partial box infill.'});
+  if(p.beams2m>0)    rows.push({br:'Layher',   cl:'tL',it:'Stage Beam 2m',       dc:'2m beam', q:p.beams2m,  nt:'Full grid — width & depth.'});
+  if(p.beams1m>0)    rows.push({br:'Layher',   cl:'tL',it:'Stage Beam 1m',       dc:'1m beam', q:p.beams1m,  nt:'Odd 1m sections.'});
+  if(p.screwjacks>0) rows.push({br:'Layher',   cl:'tL',it:'Screwjack',           dc:'Adj. leg',q:p.screwjacks,nt:h==='2ft'?'Collar fits on top.':'Stand fits on top.'});
+  if(p.collars>0)    rows.push({br:'Layher',   cl:'tL',it:'Collar',              dc:'Beam head',q:p.collars, nt:h==='1ft'?'On woodshim, no screwjack.':'Over screwjack.'});
+  if(p.stands>0)     rows.push({br:'Layher',   cl:'tL',it:'Stand (3ft)',          dc:'Stand head',q:p.stands, nt:'Beam into top, tube through middle.'});
+  if(p.tubes2m>0)    rows.push({br:'Layher',   cl:'tL',it:'Horiz. Tube 2m',      dc:'Brace',   q:p.tubes2m,  nt:'Slots through stand at mid-height.'});
+  if(p.tubes1m>0)    rows.push({br:'Layher',   cl:'tL',it:'Horiz. Tube 1m',      dc:'Brace',   q:p.tubes1m,  nt:'1m odd sections.'});
+  rows.push({br:'General',cl:'tG',it:'Woodshim',dc:'Timber pad',q:p.woodshims,nt:'1 per support point.'});
+
+  document.getElementById('partsBody').innerHTML=rows.map(r=>`
+    <tr><td class="${r.cl}">${r.br}</td><td>${r.it}</td><td class="col-desc">${r.dc}</td><td class="tQ">${r.q}</td><td class="col-notes tN">${r.nt}</td></tr>`).join('');
+}
+
+// ── Snap note ─────────────────────────────────────────
+function updateSnapNote(){
+  const wA=(S.wM/FT2M).toFixed(1),dA=(S.dM/FT2M).toFixed(1);
+  document.getElementById('wSnap').textContent=`≈ ${wA}ft actual`;
+  document.getElementById('dSnap').textContent=`≈ ${dA}ft actual`;
+  document.getElementById('snapNote').innerHTML=
+    `<strong>Stage built as ${S.wM}m × ${S.dM}m</strong> (≈${wA}ft × ${dA}ft). `+
+    `Requested ${S.wFt}ft × ${S.dFt}ft — decks are 1×2m so dimensions snap to the nearest whole metre.`;
+}
+
+// ── PDF Export ────────────────────────────────────────
+async function exportPDF(){
+  const btn=document.getElementById('pdfBtn');
+  btn.classList.add('loading'); btn.disabled=true;
+  const jp=document.getElementById('jobPrint');
+  const n=document.getElementById('jobName').value;
+  const d=document.getElementById('jobDate').value;
+  const p=document.getElementById('prepBy').value;
+  jp.style.display='block';
+  jp.innerHTML=[n&&`<strong>Job:</strong> ${n}`,d&&`<strong>Date:</strong> ${d}`,p&&`<strong>By:</strong> ${p}`].filter(Boolean).join('  |  ');
+  const hideEls=['.controls','.job-bar','#pdfBtn','.hnote','.snap-note','header .btn-share'];
+  hideEls.forEach(sel=>{const el=document.querySelector(sel);if(el)el.style.visibility='hidden';});
+  await new Promise(r=>setTimeout(r,120));
+  try{
+    const {jsPDF}=window.jspdf;
+    const cv=await html2canvas(document.body,{scale:2,backgroundColor:'#0f0f0f',useCORS:true,logging:false});
+    const img=cv.toDataURL('image/jpeg',0.92);
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pW=pdf.internal.pageSize.getWidth(),pH=pdf.internal.pageSize.getHeight();
+    const iH=pW*(cv.height/cv.width);
+    let rem=iH,pg=0;
+    while(rem>0){
+      if(pg>0) pdf.addPage();
+      pdf.addImage(img,'JPEG',0,-pg*pH,pW,iH);
+      rem-=pH; pg++;
+    }
+    const fn=(n?n.replace(/[^a-z0-9]/gi,'_'):'SoundCrate_Stage')+`_${S.wM}x${S.dM}m.pdf`;
+    pdf.save(fn);
+    showToast('PDF saved!');
+  }catch(e){
+    alert('PDF export failed — try File → Print → Save as PDF');
+    console.error(e);
+  }
+  hideEls.forEach(sel=>{const el=document.querySelector(sel);if(el)el.style.visibility='';});
+  jp.style.display='none';
+  btn.classList.remove('loading'); btn.disabled=false;
+}
+
+// ── Input wiring ──────────────────────────────────────
+function commitWft(){ const v=parseFloat(document.getElementById('wFt').value); if(isNaN(v)||v<1)return; S.wFt=v; S.wM=ftToSnappedM(v); document.getElementById('wM').value=S.wM; render(); }
+function commitWm(){  const v=parseFloat(document.getElementById('wM').value);  if(isNaN(v)||v<1)return; S.wM=snapToGrid(v); document.getElementById('wM').value=S.wM; S.wFt=+(S.wM/FT2M).toFixed(1); document.getElementById('wFt').value=S.wFt; render(); }
+function commitDft(){ const v=parseFloat(document.getElementById('dFt').value); if(isNaN(v)||v<1)return; S.dFt=v; S.dM=ftToSnappedM(v); document.getElementById('dM').value=S.dM; render(); }
+function commitDm(){  const v=parseFloat(document.getElementById('dM').value);  if(isNaN(v)||v<1)return; S.dM=snapToGrid(v); document.getElementById('dM').value=S.dM; S.dFt=+(S.dM/FT2M).toFixed(1); document.getElementById('dFt').value=S.dFt; render(); }
+
+['wFt','wM','dFt','dM'].forEach(id=>{
+  const el=document.getElementById(id);
+  const fn=id==='wFt'?commitWft:id==='wM'?commitWm:id==='dFt'?commitDft:commitDm;
+  el.addEventListener('blur',fn);
+  el.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();el.blur();} });
+  el.addEventListener('focus',()=>el.select());
+});
+document.querySelectorAll('.hbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.hbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); S.h=btn.dataset.h; render();
+  });
+});
+
+function render(){
+  updateSnapNote();
+  document.getElementById('hnote').innerHTML=HNOTES[S.h];
+  drawTop(S.wM,S.dM,S.h);
+  drawFront(S.wM,S.dM,S.h);
+  renderParts(S.wM,S.dM,S.h);
+}
+
+document.getElementById('jobDate').value=new Date().toISOString().split('T')[0];
+render();
+</script>
+</body>
+</html>
